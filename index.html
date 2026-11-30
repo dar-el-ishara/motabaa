@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F3EC">
+<title>متابعة اللاعبين</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --bg:#F6F3EC; --card:#FFFFFF; --ink:#211D17; --muted:#6E6559;
+    --line:#E8E1D3; --teal:#1E7A6B; --teal-d:#145C50; --teal-soft:#E3F1ED;
+    --amber:#C07A2E; --amber-soft:#FAEEDF; --red:#A8402F; --red-soft:#FBEAE6;
+    --r:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI","Tahoma","Noto Naskh Arabic","Arial",sans-serif;
+    font-size:17px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 18px 90px}
+  /* ---------- PIN ---------- */
+  #pin{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px}
+  .pinbox{width:100%;max-width:340px;text-align:center}
+  .pinlogo{width:74px;height:74px;border-radius:22px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 16px;box-shadow:0 10px 24px rgba(30,122,107,.22)}
+  .pinbox h1{font-size:26px;margin:0 0 6px;letter-spacing:-.2px}
+  .pinbox p{color:var(--muted);font-size:15px;margin:0 0 22px}
+  .dots{display:flex;gap:12px;justify-content:center;margin-bottom:22px;direction:ltr}
+  .dot{width:14px;height:14px;border-radius:50%;background:#DCD5C6;transition:.15s}
+  .dot.on{background:var(--teal);transform:scale(1.12)}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;direction:ltr}
+  .pad button{border:0;background:#fff;border-radius:16px;height:58px;font-size:22px;font-family:inherit;color:var(--ink);box-shadow:0 1px 0 var(--line),0 4px 12px rgba(33,29,23,.05);cursor:pointer}
+  .pad button:active{transform:scale(.97);background:var(--teal-soft)}
+  .pad .wide{font-size:16px;color:var(--muted)}
+  .pinerr{color:var(--red);font-size:14px;height:20px;margin-top:12px}
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--bg) 72%,rgba(246,243,236,0));padding:18px 0 8px}
+  .bar{display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:11px;flex:1;min-width:0}
+  .mark{width:42px;height:42px;border-radius:13px;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;flex:0 0 auto}
+  .brand b{display:block;font-size:19px;line-height:1.25}
+  .brand span{display:block;font-size:12.5px;color:var(--muted);line-height:1.3}
+  .back{border:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-family:inherit;font-size:15px;color:var(--ink);cursor:pointer}
+  /* ---------- home ---------- */
+  .hero{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:8px 0 18px}
+  .hero h2{margin:0 0 6px;font-size:22px;line-height:1.35}
+  .hero p{margin:0;color:var(--muted);font-size:15.5px}
+  .rules{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{background:var(--teal-soft);color:var(--teal-d);border-radius:999px;padding:6px 12px;font-size:13.5px}
+  .sect-title{font-size:14px;color:var(--muted);margin:22px 4px 10px;font-weight:600}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 14px;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-height:118px}
+  .tile:active{transform:scale(.985)}
+  .tile .ic{width:36px;height:36px;border-radius:11px;background:var(--amber-soft);color:var(--amber);display:flex;align-items:center;justify-content:center;font-size:19px}
+  .tile b{font-size:16px;line-height:1.4}
+  .tile small{color:var(--muted);font-size:12.5px;line-height:1.45}
+  .tile.full{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:0}
+  .tile.full .ic{background:var(--teal-soft);color:var(--teal-d)}
+  /* ---------- section ---------- */
+  .sechead{margin:6px 0 16px}
+  .sechead h2{font-size:24px;margin:0 0 4px;line-height:1.35}
+  .sechead p{margin:0;color:var(--muted);font-size:15px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px}
+  .card h3{margin:0 0 10px;font-size:17.5px;line-height:1.45}
+  .card ul{margin:0;padding-inline-start:20px}
+  .card li{margin:0 0 9px;font-size:15.5px;line-height:1.72}
+  .card li:last-child{margin-bottom:0}
+  .card p{margin:0 0 10px;font-size:15.5px}
+  .card p:last-child{margin-bottom:0}
+  .tag{display:inline-block;font-size:11.5px;border-radius:999px;padding:2px 9px;margin-bottom:9px;font-weight:600}
+  .tag.book{background:var(--teal-soft);color:var(--teal-d)}
+  .tag.prac{background:var(--amber-soft);color:var(--amber)}
+  .tag.warn{background:var(--red-soft);color:var(--red)}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15.5px}
+  .kv:last-child{border-bottom:0}
+  .kv b{font-weight:600}
+  .note{background:var(--amber-soft);border-radius:14px;padding:13px 14px;font-size:14.5px;color:#7A4A16;margin-top:10px;line-height:1.65}
+  .note.green{background:var(--teal-soft);color:var(--teal-d)}
+  .note.red{background:var(--red-soft);color:var(--red)}
+  /* ---------- tools ---------- */
+  label{display:block;font-size:14px;color:var(--muted);margin:0 0 6px}
+  input[type=number]{width:100%;border:1px solid var(--line);background:#fff;border-radius:13px;padding:13px 14px;font-family:inherit;font-size:17px;color:var(--ink)}
+  .field{margin-bottom:12px}
+  .btn{width:100%;border:0;background:var(--teal);color:#fff;border-radius:14px;padding:15px;font-family:inherit;font-size:16.5px;font-weight:600;cursor:pointer;margin-top:4px}
+  .btn:active{background:var(--teal-d)}
+  .out{margin-top:14px;font-size:15.5px}
+  .out .kv b{color:var(--teal-d)}
+  .src{font-size:14px;color:var(--muted);line-height:1.7}
+  .src b{color:var(--ink)}
+  .hidden{display:none!important}
+  footer{margin-top:26px;text-align:center;font-size:12.5px;color:var(--muted)}
+
+  .row{display:flex;gap:10px}
+  .row > *{flex:1}
+  .pl{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px}
+  .pl .nm{flex:1;font-size:16px}
+  .pl .gr{font-size:12.5px;color:var(--muted)}
+  .del{border:0;background:var(--red-soft);color:var(--red);border-radius:10px;padding:7px 11px;font-family:inherit;font-size:13px;cursor:pointer}
+  .att{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px}
+  .att .nm{flex:1;font-size:15.5px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .seg button{border:0;background:#fff;font-family:inherit;font-size:13.5px;padding:8px 12px;color:var(--muted);cursor:pointer}
+  .seg button.on{background:var(--teal);color:#fff}
+  .seg button.on.abs{background:var(--red)}
+  .rate{margin-bottom:14px}
+  .rate .lb{display:flex;justify-content:space-between;font-size:14.5px;margin-bottom:6px}
+  .stars{display:flex;gap:6px}
+  .stars button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 0;font-family:inherit;font-size:14px;cursor:pointer;color:var(--muted)}
+  .stars button.on{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-d);font-weight:700}
+  textarea{width:100%;border:1px solid var(--line);border-radius:13px;padding:12px;font-family:inherit;font-size:15.5px;min-height:70px;resize:vertical}
+  input[type=date],select{width:100%;border:1px solid var(--line);border-radius:13px;padding:13px 14px;font-family:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  input[type=text]{width:100%;border:1px solid var(--line);border-radius:13px;padding:13px 14px;font-family:inherit;font-size:16px;background:#fff}
+</style>
+</head>
+<body>
+
+<div id="pin">
+  <div class="pinbox">
+    <div class="pinlogo"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7.2l3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3v4.2M19.6 9.7l-4.2 0M17 19l-2.9-3.3M7 19l2.9-3.3M4.4 9.7l4.2 0"/></svg></div>
+    <h1>متابعة اللاعبين</h1>
+    <p>اكتب الـ PIN عشان تدخل</p>
+    <div class="dots" id="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+    <div class="pad" id="pad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="del" class="wide">مسح</button><button data-k="0">0</button><button data-k="ok" class="wide">دخول</button>
+    </div>
+    <div class="pinerr" id="pinerr"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <div class="mark"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7.2l3.4 2.5-1.3 4h-4.2l-1.3-4z"/><path d="M12 3v4.2M19.6 9.7l-4.2 0M17 19l-2.9-3.3M7 19l2.9-3.3M4.4 9.7l4.2 0"/></svg></div>
+        <div><b>متابعة اللاعبين</b><span>حضور وتقييم وتقدم</span></div>
+      </div>
+      <button class="back hidden" id="back">رجوع</button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+  <footer>متابعة اللاعبين · نسخة 1</footer>
+</div>
+
+
+<script>
+const $ = s => document.querySelector(s);
+const app = $('#app');
+let cur = null;
+const CRIT = [
+  {k:'ball', n:'التحكم بالكورة'},
+  {k:'pass', n:'التمرير'},
+  {k:'shoot', n:'التسديد'},
+  {k:'def', n:'الدفاع والالتحام'},
+  {k:'focus', n:'التركيز والانتباه'},
+  {k:'beh', n:'السلوك والالتزام'}
+];
+const GROUPS = ['2024','2022','2020','2019','2018','2017','2015','2013'];
+const POS = ['حارس','مدافع','وسط','مهاجم'];
+
+function load(){ try{ return JSON.parse(localStorage.getItem('trk_v1')) || {players:[],att:[],rat:[]}; }catch(e){ return {players:[],att:[],rat:[]}; } }
+function save(db){ try{ localStorage.setItem('trk_v1', JSON.stringify(db)); }catch(e){ alert('الموبايل مش سامح بالتخزين. افتح التطبيق من المتصفح مش من وضع خاص.'); } }
+let DB = load();
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+
+function renderHome(){
+  cur = null; $('#back').classList.add('hidden');
+  const n = DB.players.length;
+  app.innerHTML = `<section class="hero">
+    <h2>أهلاً كابتن</h2>
+    <p>سجّل حضور اللاعيبة، قيّمهم بأرقام بسيطة، وشوف الفرق بين أول الشهر وآخره. كل حاجة بتتخزن على الموبايل ده.</p>
+    <div class="rules">
+      <span class="chip">${n} لاعب مسجل</span>
+      <span class="chip">${DB.att.length} حصة حضور</span>
+      <span class="chip">${DB.rat.length} تقييم</span>
+    </div>
+  </section>
+  <div class="sect-title">الأقسام</div>
+  <div class="grid">
+    <div class="tile" data-id="players"><div class="ic">${svg('players')}</div><b>اللاعيبة</b><small>ضيف الفريق مرة واحدة</small></div>
+    <div class="tile" data-id="att"><div class="ic">${svg('att')}</div><b>الحضور</b><small>علّم مين جه النهاردة</small></div>
+    <div class="tile" data-id="rate"><div class="ic">${svg('rate')}</div><b>التقييم</b><small>6 حاجات من 1 لـ 5</small></div>
+    <div class="tile" data-id="prog"><div class="ic">${svg('prog')}</div><b>التقدم</b><small>شوف الفرق مع الوقت</small></div>
+    <div class="tile full" data-id="about"><div class="ic">${svg('src')}</div><div><b>ملاحظات ومصادر</b><small>إيه اللي التطبيق بيعمله ومش بيعمله</small></div></div>
+  </div>`;
+  app.querySelectorAll('.tile').forEach(el=>el.onclick=()=>renderSection(el.dataset.id));
+  window.scrollTo(0,0);
+}
+
+function renderSection(id){
+  cur = id; $('#back').classList.remove('hidden'); window.scrollTo(0,0);
+  if(id==='players') return viewPlayers();
+  if(id==='att') return viewAtt();
+  if(id==='rate') return viewRate();
+  if(id==='prog') return viewProg();
+  if(id==='about') return viewAbout();
+}
+
+/* ---------- players ---------- */
+function viewPlayers(){
+  app.innerHTML = `<div class="sechead"><h2 style="display:flex;align-items:center;gap:9px">${svg('players',24)} اللاعيبة</h2><p>ضيف كل لاعب مرة واحدة</p></div>
+  <div class="card">
+    <h3>لاعب جديد</h3>
+    <div class="field"><label>الاسم</label><input type="text" id="nm" placeholder="مثال: أحمد"></div>
+    <div class="row">
+      <div class="field"><label>الفئة</label><select id="gr">${GROUPS.map(g=>`<option>${g}</option>`).join('')}</select></div>
+      <div class="field"><label>المركز</label><select id="ps">${POS.map(p=>`<option>${p}</option>`).join('')}</select></div>
+    </div>
+    <button class="btn" id="add">ضيف</button>
+  </div>
+  <div id="list"></div>`;
+  document.getElementById('add').onclick = ()=>{
+    const nm = document.getElementById('nm').value.trim();
+    if(!nm){ alert('اكتب اسم اللاعب'); return; }
+    DB.players.push({id:uid(), name:nm, group:document.getElementById('gr').value, pos:document.getElementById('ps').value});
+    save(DB); document.getElementById('nm').value=''; paintList();
+  };
+  paintList();
+}
+function paintList(){
+  const el = document.getElementById('list');
+  if(!DB.players.length){ el.innerHTML = `<div class="card"><p style="color:var(--muted)">مفيش لاعيبة لسه. ضيف أول لاعب.</p></div>`; return; }
+  el.innerHTML = DB.players.map(p=>`<div class="pl"><div class="nm"><b>${p.name}</b><div class="gr">${p.group} · ${p.pos}</div></div><button class="del" data-id="${p.id}">مسح</button></div>`).join('');
+  el.querySelectorAll('.del').forEach(b=>b.onclick=()=>{
+    if(!confirm('تمسح اللاعب؟ التقييمات بتاعته هتتشال كمان.')) return;
+    DB.players = DB.players.filter(x=>x.id!==b.dataset.id);
+    DB.rat = DB.rat.filter(r=>r.pid!==b.dataset.id);
+    DB.att.forEach(a=>{ a.present = a.present.filter(x=>x!==b.dataset.id); });
+    save(DB); paintList();
+  });
+}
+
+/* ---------- attendance ---------- */
+function viewAtt(){
+  const today = new Date().toISOString().slice(0,10);
+  app.innerHTML = `<div class="sechead"><h2 style="display:flex;align-items:center;gap:9px">${svg('att',24)} الحضور</h2><p>علّم مين جه ومين غاب</p></div>
+  <div class="card">
+    <div class="field"><label>تاريخ الحصة</label><input type="date" id="dt" value="${today}"></div>
+    <div id="attlist"></div>
+    <button class="btn" id="saveatt">احفظ الحضور</button>
+    <div class="out" id="attout"></div>
+  </div>
+  <div class="card"><h3>آخر الحصص</h3><div id="attprev" class="src"></div></div>`;
+  const state = {};
+  function paint(){
+    const el = document.getElementById('attlist');
+    if(!DB.players.length){ el.innerHTML = `<p style="color:var(--muted)">ضيف لاعيبة الأول من قسم اللاعيبة.</p>`; return; }
+    el.innerHTML = DB.players.map(p=>`<div class="att"><div class="nm">${p.name} <span class="gr">${p.group}</span></div>
+      <div class="seg" data-id="${p.id}"><button data-v="1">حضر</button><button data-v="0" class="abs">غاب</button></div></div>`).join('');
+    el.querySelectorAll('.seg').forEach(seg=>{
+      seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+        seg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+        b.classList.add('on');
+        state[seg.dataset.id] = b.dataset.v === '1';
+      });
+    });
+  }
+  paint();
+  document.getElementById('saveatt').onclick = ()=>{
+    const dt = document.getElementById('dt').value;
+    if(!dt){ alert('اختار التاريخ'); return; }
+    const present = Object.keys(state).filter(k=>state[k]);
+    const rec = {date:dt, present:present, total:DB.players.length};
+    const i = DB.att.findIndex(a=>a.date===dt);
+    if(i>=0) DB.att[i]=rec; else DB.att.push(rec);
+    DB.att.sort((a,b)=>b.date.localeCompare(a.date));
+    save(DB);
+    document.getElementById('attout').innerHTML = `<div class="note green">اتحفظ: ${present.length} حاضر من ${DB.players.length} في ${dt}.</div>`;
+    paintPrev();
+  };
+  function paintPrev(){
+    const el = document.getElementById('attprev');
+    if(!DB.att.length){ el.textContent = 'مفيش حضور مسجل.'; return; }
+    el.innerHTML = DB.att.slice(0,8).map(a=>`<div class="kv"><span>${a.date}</span><b>${a.present.length} من ${a.total}</b></div>`).join('');
+  }
+  paintPrev();
+}
+
+/* ---------- rating ---------- */
+function viewRate(){
+  if(!DB.players.length){ app.innerHTML = `<div class="sechead"><h2 style="display:flex;align-items:center;gap:9px">${svg('rate',24)} التقييم</h2></div><div class="card"><p>ضيف لاعيبة الأول.</p></div>`; return; }
+  app.innerHTML = `<div class="sechead"><h2 style="display:flex;align-items:center;gap:9px">${svg('rate',24)} التقييم</h2><p>أرقام بسيطة، مرة كل شهر</p></div>
+  <div class="card">
+    <div class="field"><label>اللاعب</label><select id="rp">${DB.players.map(p=>`<option value="${p.id}">${p.name} — ${p.group}</option>`).join('')}</select></div>
+    <div class="field"><label>التاريخ</label><input type="date" id="rd" value="${new Date().toISOString().slice(0,10)}"></div>
+    ${CRIT.map(c=>`<div class="rate" data-k="${c.k}"><div class="lb"><span>${c.n}</span><b id="v_${c.k}">3</b></div>
+      <div class="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div></div>`).join('')}
+    <div class="field"><label>ملاحظة (اختياري)</label><textarea id="rn" placeholder="مثال: تحسن في الاستلام، محتاج شغل على التسديد"></textarea></div>
+    <button class="btn" id="saverat">احفظ التقييم</button>
+    <div class="out" id="ratout"></div>
+  </div>`;
+  const vals = {}; CRIT.forEach(c=>vals[c.k]=3);
+  app.querySelectorAll('.rate').forEach(row=>{
+    const k = row.dataset.k;
+    const btns = row.querySelectorAll('.stars button');
+    function paint(){ btns.forEach(b=>b.classList.toggle('on', +b.dataset.n === vals[k])); document.getElementById('v_'+k).textContent = vals[k]; }
+    btns.forEach(b=>b.onclick=()=>{ vals[k]=+b.dataset.n; paint(); });
+    paint();
+  });
+  document.getElementById('saverat').onclick = ()=>{
+    const pid = document.getElementById('rp').value;
+    const date = document.getElementById('rd').value;
+    DB.rat.push({pid, date, s:Object.assign({}, vals), note:document.getElementById('rn').value.trim()});
+    save(DB);
+    document.getElementById('ratout').innerHTML = `<div class="note green">اتحفظ. المجموع ${CRIT.reduce((a,c)=>a+vals[c.k],0)} من 30.</div>`;
+  };
+}
+
+/* ---------- progress ---------- */
+function viewProg(){
+  if(!DB.players.length){ app.innerHTML = `<div class="sechead"><h2 style="display:flex;align-items:center;gap:9px">${svg('prog',24)} التقدم</h2></div><div class="card"><p>ضيف لاعيبة الأول.</p></div>`; return; }
+  app.innerHTML = `<div class="sechead"><h2 style="display:flex;align-items:center;gap:9px">${svg('prog',24)} التقدم</h2><p>شوف اللاعب بيتحسن ولا واقف</p></div>
+  <div class="card">
+    <div class="field"><label>اللاعب</label><select id="pp">${DB.players.map(p=>`<option value="${p.id}">${p.name} — ${p.group}</option>`).join('')}</select></div>
+    <div id="pout"></div>
+  </div>`;
+  const sel = document.getElementById('pp');
+  function upd(){
+    const pid = sel.value;
+    const rs = DB.rat.filter(r=>r.pid===pid).sort((a,b)=>a.date.localeCompare(b.date));
+    const p = DB.players.find(x=>x.id===pid);
+    const att = DB.att.map(a=>({date:a.date, here:a.present.includes(pid)}));
+    const el = document.getElementById('pout');
+    if(!rs.length){
+      el.innerHTML = `<div class="note">مفيش تقييمات لسه. روح قسم التقييم وسجّل أول تقييم.</div>` + attBlock(att);
+      return;
+    }
+    const first = rs[0], last = rs[rs.length-1];
+    const sum = r => CRIT.reduce((a,c)=>a+(r.s[c.k]||0),0);
+    let rows = CRIT.map(c=>{
+      const a = first.s[c.k], b = last.s[c.k], d = b-a;
+      const col = d>0?'var(--teal-d)':(d<0?'var(--red)':'var(--muted)');
+      return `<div class="kv"><span>${c.n}</span><b>${b} <span style="color:${col};font-weight:600">(${d>0?'+':''}${d})</span></b></div>`;
+    }).join('');
+    el.innerHTML = `<div class="kv"><span>عدد التقييمات</span><b>${rs.length}</b></div>
+      <div class="kv"><span>المجموع آخر مرة</span><b>${sum(last)} / 30</b></div>
+      ${rows}
+      <div class="note green">من ${first.date} لـ ${last.date}: ${sum(last)-sum(first)>=0?'تحسن':'نزل'} ${Math.abs(sum(last)-sum(first))} نقطة.</div>
+      ${last.note?`<div class="note">آخر ملاحظة: ${last.note}</div>`:''}
+      ${attBlock(att)}`;
+  }
+  function attBlock(att){
+    if(!att.length) return '';
+    const here = att.filter(a=>a.here).length;
+    return `<h3 style="margin-top:16px">الحضور</h3><div class="kv"><span>حضر</span><b>${here} من ${att.length}</b></div>`;
+  }
+  sel.onchange = upd; upd();
+}
+
+/* ---------- about ---------- */
+function viewAbout(){
+  app.innerHTML = `<div class="sechead"><h2 style="display:flex;align-items:center;gap:9px">${svg('src',24)} ملاحظات</h2><p>اقرأ ده قبل ما تعتمد على الأرقام</p></div>
+  <div class="card"><span class="tag prac">تطبيق عملي</span><h3>إيه اللي التطبيق بيعمله</h3><ul>
+    <li>بيسجل اللاعيبة والحضور والتقييم على الموبايل ده بس.</li>
+    <li>مفيش سيرفر ولا حساب: لو مسحت بيانات المتصفح أو غيّرت الموبايل، البيانات بتضيع.</li>
+    <li>التقييم 6 حاجات من 1 لـ 5، والمجموع من 30.</li>
+  </ul></div>
+  <div class="card"><span class="tag warn">خد بالك</span><h3>حدود</h3><ul>
+    <li>مفيش كتاب في فولدراتك عن تقييم اللاعبين أو الحضور، فالتطبيق ده مبني على أساس عملي بسيط مش على مصدر من كتبك.</li>
+    <li>التقييم برقم واحد مش علم دقيق: خليه كل شهر، وبنفس المعايير، وانت شايف اللاعب في نفس الظروف.</li>
+    <li>متستخدمش الأرقام عشان تحكم على طفل إنه «مش هيكمل». الأرقام للمتابعة مش للتصنيف.</li>
+    <li>لو عايز معايير تانية (زي السرعة، الجري، اختبارات بدنية) قولي وأنا أزوّدها.</li>
+  </ul></div>`;
+}
+
+/* ---------- icons ---------- */
+const ICONS = {
+  players:'M9 11a3 3 0 1 0 0 .01 M17 12a2.5 2.5 0 1 0 0 .01 M3 20v-1a5 5 0 0 1 10 0v1 M15 20v-1a4 4 0 0 1 6 0v1',
+  att:'M4 6h16v14H4z M8 3v4 M16 3v4 M8 13l2 2 5-4',
+  rate:'M12 4l2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2l.9-5.5-4-3.9L9.6 9z',
+  prog:'M4 19h16 M7 19V9 M12 19V5 M17 19v-7',
+  src:'M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z M8 3v18'
+};
+function svg(k, sz){
+  const d = ICONS[k] || ICONS.players;
+  return '<svg viewBox="0 0 24 24" width="'+(sz||20)+'" height="'+(sz||20)+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+}
+
+/* ---------- PIN ---------- */
+let entry = '';
+const dots = document.querySelectorAll('#dots .dot');
+function paintDots(){ dots.forEach((d,i)=>d.classList.toggle('on', i<entry.length)); }
+function unlock(){ $('#pin').style.display='none'; try{localStorage.setItem('trk_ok','1');}catch(e){} renderHome(); }
+function press(k){
+  if(k==='del'){ entry = entry.slice(0,-1); paintDots(); return; }
+  if(k==='ok'){ check(); return; }
+  if(entry.length<6){ entry += k; paintDots(); if(entry.length===6) check(); }
+}
+function check(){
+  if(entry==='203208'){ $('#pinerr').textContent=''; unlock(); }
+  else { $('#pinerr').textContent='الرقم غلط، جرب تاني'; entry=''; paintDots(); }
+}
+document.getElementById('pad').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return; press(b.dataset.k);
+});
+$('#back').onclick = ()=> renderHome();
+
+let saved=''; try{ saved = localStorage.getItem('trk_ok')||''; }catch(e){}
+if(saved==='1' || location.hash.indexOf('#demo')===0){ unlock(); }
+else { renderHome(); $('#pin').style.display='flex'; }
+
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
